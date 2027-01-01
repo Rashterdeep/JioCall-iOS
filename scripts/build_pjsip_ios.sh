@@ -155,11 +155,14 @@ rm -rf "$OUT_DIR/include"/*
 cp -R "$PJ_PREFIX/include/"* "$OUT_DIR/include/"
 cp -R "$AMR_PREFIX/include/"* "$OUT_DIR/include/"
 
+echo "==> Checking nested third-party libs:"
+find "$PJ_PREFIX/lib" "$AMR_PREFIX/lib" -name "*.a" | sort
+
 echo "==> Merging all static libraries into libpjsip_all.a..."
 STATIC_LIBS=()
 while IFS= read -r -d '' lib; do
   STATIC_LIBS+=("$lib")
-done < <(find "$PJ_PREFIX/lib" "$AMR_PREFIX/lib" -maxdepth 1 -name "*.a" -print0 | sort -z)
+done < <(find "$PJ_PREFIX/lib" "$AMR_PREFIX/lib" -name "*.a" -print0 | sort -z)
 
 echo "Merging ${#STATIC_LIBS[@]} static archives:"
 printf '  - %s\n' "${STATIC_LIBS[@]}"
