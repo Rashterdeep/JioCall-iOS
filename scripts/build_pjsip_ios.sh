@@ -118,7 +118,6 @@ cmake -S "$PJ_SRC" -B "$PJ_BUILD" -G "Unix Makefiles" \
   -DCMAKE_FIND_ROOT_PATH_MODE_LIBRARY=BOTH \
   -DBUILD_SHARED_LIBS=OFF \
   -DBUILD_TESTING=OFF \
-  -DPJ_ENABLE_TESTS=OFF \
   -DPJLIB_WITH_SSL=apple \
   -DPJMEDIA_WITH_VIDEO=OFF \
   -DPJMEDIA_WITH_OPENCORE_AMRNB_CODEC=ON \
@@ -140,12 +139,16 @@ echo "==> Building PJSIP..."
 cmake --build "$PJ_BUILD" -j"$JOBS"
 cmake --install "$PJ_BUILD"
 
-# Verify AMR was compiled into pjmedia-codec
-if ! nm "$PJ_PREFIX/lib/libpjmedia-codec.a" 2>/dev/null | grep -q "pjmedia_codec_opencore_amr"; then
+# Verify AMR was compiled into libpjmedia-codec.a (redirect nm to file to avoid SIGPIPE under pipefail)
+nm "$PJ_PREFIX/lib/libpjmedia-codec.a" > "$WORK_DIR/codec_syms.txt" 2>/dev/null || true
+if ! grep -q "pjmedia_codec_opencore_amr" "$WORK_DIR/codec_syms.txt"; then
   echo "ERROR: AMR symbols not found in libpjmedia-codec.a!"
+  grep -i "amr" "$WORK_DIR/codec_syms.txt" | head -30 || true
   ls -la "$PJ_PREFIX/lib/"
   exit 1
 fi
+echo "==> Verified OpenCORE AMR symbols in libpjmedia-codec.a:"
+grep "pjmedia_codec_opencore_amr" "$WORK_DIR/codec_syms.txt" | head -10
 
 echo "==> Copying headers to $OUT_DIR/include..."
 rm -rf "$OUT_DIR/include"/*
