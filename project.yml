@@ -1,0 +1,67 @@
+name: JioCall
+options:
+  bundleIdPrefix: com.rashterdeep
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    SWIFT_VERSION: "5.9"
+    IPHONEOS_DEPLOYMENT_TARGET: "16.0"
+    TARGETED_DEVICE_FAMILY: "1"
+    DEVELOPMENT_LANGUAGE: en
+    ENABLE_BITCODE: NO
+    CODE_SIGNING_ALLOWED: NO
+    CODE_SIGNING_REQUIRED: NO
+    CODE_SIGN_IDENTITY: ""
+
+targets:
+  JioCall:
+    type: application
+    platform: iOS
+    deploymentTarget: "16.0"
+    sources:
+      - path: JioCall
+    settings:
+      base:
+        PRODUCT_NAME: JioCall
+        PRODUCT_BUNDLE_IDENTIFIER: com.rashterdeep.jiocall
+        INFOPLIST_FILE: JioCall/Info.plist
+        SWIFT_OBJC_BRIDGING_HEADER: JioCall/JioCall-Bridging-Header.h
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        ARCHS: arm64
+        VALID_ARCHS: arm64
+        ONLY_ACTIVE_ARCH: NO
+        GCC_PREPROCESSOR_DEFINITIONS:
+          - "$(inherited)"
+          - "PJ_AUTOCONF=1"
+          - "PJ_IS_LITTLE_ENDIAN=1"
+          - "PJ_IS_BIG_ENDIAN=0"
+        HEADER_SEARCH_PATHS:
+          - "$(inherited)"
+          - "$(PROJECT_DIR)/vendor/pjsip-ios/include"
+        LIBRARY_SEARCH_PATHS:
+          - "$(inherited)"
+          - "$(PROJECT_DIR)/vendor/pjsip-ios/lib"
+        OTHER_LDFLAGS:
+          - "$(inherited)"
+          - "-lpjsip_all"
+          - "-lc++"
+          - "-lz"
+          - "-lm"
+          - "-lresolv"
+    dependencies:
+      - sdk: AVFoundation.framework
+      - sdk: AudioToolbox.framework
+      - sdk: CallKit.framework
+      - sdk: CFNetwork.framework
+      - sdk: Contacts.framework
+      - sdk: CoreAudio.framework
+      - sdk: CoreFoundation.framework
+      - sdk: Foundation.framework
+      - sdk: Network.framework
+      - sdk: Security.framework
+      - sdk: SystemConfiguration.framework
+      - sdk: UIKit.framework

@@ -1,0 +1,22 @@
+# Xcode & macOS
+.DS_Store
+build/
+DerivedData/
+*.xcodeproj/
+*.xcworkspace/
+xcuserdata/
+*.ipa
+*.xcarchive
+*.dSYM.zip
+*.dSYM
+
+# Built third-party native libs (built in CI or via scripts/build_pjsip_ios.sh)
+vendor/
+ThirdParty/
+
+# Local secrets/signing
+*.p12
+*.mobileprovision
+*.cer
+*.pem
+Config.local.xcconfig
