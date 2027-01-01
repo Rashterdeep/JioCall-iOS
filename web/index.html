@@ -1,0 +1,1440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>JioCall</title>
+
+  <!-- iOS Safari PWA (Add to Home Screen) -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="JioCall" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/icon-180.png" />
+
+  <!-- Web App Manifest -->
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#000000" id="metaThemeColor" />
+
+  <style>
+    :root {
+      --bg: #f2f2f7;
+      --surface: #ffffff;
+      --secondary: #e5e5ea;
+      --text: #000000;
+      --muted: #6c6c70;
+      --border: rgba(60, 60, 67, 0.16);
+      --accent: #2560ea;
+      --green: #34c759;
+      --red: #ff3b30;
+      --orange: #ff9500;
+      --tab-bg: rgba(249, 249, 251, 0.88);
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #000000;
+        --surface: #1c1c1e;
+        --secondary: #2c2c2e;
+        --text: #ffffff;
+        --muted: #8e8e93;
+        --border: rgba(84, 84, 88, 0.45);
+        --accent: #3b82f6;
+        --tab-bg: rgba(28, 28, 30, 0.88);
+      }
+    }
+
+    :root[data-theme="dark"] {
+      --bg: #000000;
+      --surface: #1c1c1e;
+      --secondary: #2c2c2e;
+      --text: #ffffff;
+      --muted: #8e8e93;
+      --border: rgba(84, 84, 88, 0.45);
+      --accent: #3b82f6;
+      --tab-bg: rgba(28, 28, 30, 0.88);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    input, textarea, pre, code, .selectable {
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+    }
+
+    .app-shell {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      max-width: 480px;
+      margin: 0 auto;
+      background: var(--bg);
+    }
+
+    .view {
+      display: none;
+      flex: 1;
+      min-height: 0;
+      flex-direction: column;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    .view.active {
+      display: flex;
+    }
+
+    /* Navigation bar */
+    .nav-bar {
+      padding: calc(var(--safe-top) + 10px) 16px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+      background: var(--bg);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .nav-bar.bordered {
+      border-bottom: 0.5px solid var(--border);
+      background: var(--surface);
+    }
+    .nav-title-inline {
+      font-size: 17px;
+      font-weight: 600;
+    }
+    .nav-title-large {
+      font-size: 32px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      padding: calc(var(--safe-top) + 12px) 20px 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .icon-btn {
+      width: 34px;
+      height: 34px;
+      border: none;
+      background: transparent;
+      color: var(--accent);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      cursor: pointer;
+      padding: 0;
+    }
+    .icon-btn:active { opacity: 0.5; }
+
+    /* Dialer */
+    .dialer-wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 4px 18px 10px;
+      min-height: 0;
+    }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin: 2px auto 0;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: var(--secondary);
+      color: var(--text);
+      border: none;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .status-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--green);
+      flex-shrink: 0;
+    }
+    .status-dot.registering { background: var(--orange); }
+    .status-dot.failed { background: var(--red); }
+
+    .install-tip {
+      margin: 8px 4px 0;
+      padding: 8px 12px;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 0.5px solid var(--border);
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .install-tip button {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 16px;
+      padding: 0 2px;
+      cursor: pointer;
+    }
+
+    .matches {
+      min-height: 36px;
+      padding: 0 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      justify-content: center;
+    }
+    .match-chip {
+      border: none;
+      background: var(--secondary);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 6px 12px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .match-chip span:last-child { color: var(--muted); font-size: 12px; }
+
+    .dial-display {
+      text-align: center;
+      font-size: clamp(28px, 8.5vw, 38px);
+      font-weight: 400;
+      letter-spacing: -0.5px;
+      min-height: 46px;
+      line-height: 46px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: clip;
+      padding: 0 10px;
+    }
+
+    .keypad {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: clamp(10px, 2vh, 16px);
+      margin: 4px 0;
+    }
+    .keypad-row {
+      display: flex;
+      gap: clamp(16px, 5.5vw, 24px);
+    }
+    .key {
+      width: clamp(68px, 19vw, 80px);
+      height: clamp(68px, 19vw, 80px);
+      border-radius: 50%;
+      border: none;
+      background: var(--secondary);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.08s ease, filter 0.08s ease;
+    }
+    .key:active {
+      transform: scale(0.93);
+      filter: brightness(0.84);
+    }
+    .key .digit {
+      font-size: clamp(28px, 7.6vw, 34px);
+      line-height: 1.05;
+      font-weight: 400;
+    }
+    .key .letters {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 1.6px;
+      color: var(--muted);
+      height: 12px;
+      line-height: 12px;
+    }
+    .key-call {
+      background: var(--green);
+      color: #fff;
+    }
+    .key-ghost {
+      background: transparent;
+      pointer-events: none;
+    }
+    .key-back {
+      background: transparent;
+      color: var(--muted);
+    }
+    .key-back.hidden-soft {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* Lists & Forms */
+    .recents-list {
+      flex: 1;
+      background: var(--surface);
+      border-top: 0.5px solid var(--border);
+    }
+    .recent-row {
+      width: 100%;
+      border: none;
+      background: var(--surface);
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 18px;
+      border-bottom: 0.5px solid var(--border);
+      text-align: left;
+      cursor: pointer;
+    }
+    .recent-row:active { background: var(--secondary); }
+    .recent-icon {
+      width: 22px;
+      text-align: center;
+      font-size: 15px;
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+    .recent-icon.missed, .recent-name.missed { color: var(--red); }
+    .recent-meta {
+      flex: 1;
+      min-width: 0;
+    }
+    .recent-name {
+      font-size: 16px;
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .recent-sub {
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .recent-time {
+      font-size: 13px;
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+    .del-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 16px;
+      padding: 4px 6px;
+      cursor: pointer;
+    }
+    .empty-state {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 40px;
+      color: var(--muted);
+      gap: 8px;
+    }
+
+    /* Grouped Settings */
+    .form-content {
+      padding: 4px 16px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+    .section-label {
+      font-size: 12px;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: var(--muted);
+      padding: 0 14px 6px;
+    }
+    .group {
+      background: var(--surface);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+    .row {
+      width: 100%;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 15px;
+      text-align: left;
+      border-bottom: 0.5px solid var(--border);
+    }
+    .row:last-child { border-bottom: none; }
+    .row-btn { cursor: pointer; font-weight: 500; }
+    .row-btn:active { background: var(--secondary); }
+    .row-val {
+      color: var(--muted);
+      font-size: 14px;
+      text-align: right;
+      word-break: break-all;
+    }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+    .text-input {
+      width: 100%;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      font-size: 15px;
+      outline: none;
+    }
+    .switch {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 48px;
+      height: 28px;
+      border-radius: 999px;
+      background: var(--secondary);
+      position: relative;
+      cursor: pointer;
+      transition: background 0.18s ease;
+      flex-shrink: 0;
+    }
+    .switch::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+      transition: transform 0.18s ease;
+    }
+    .switch:checked { background: var(--green); }
+    .switch:checked::after { transform: translateX(20px); }
+
+    .primary-btn {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 14px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .primary-btn:active { opacity: 0.85; }
+
+    .seg {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: var(--secondary);
+      padding: 3px;
+      border-radius: 10px;
+      gap: 3px;
+    }
+    .seg button {
+      border: none;
+      background: transparent;
+      color: var(--text);
+      padding: 8px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .seg button.active {
+      background: var(--surface);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.16);
+    }
+
+    /* Tab Bar */
+    .tab-bar {
+      display: flex;
+      justify-content: space-around;
+      padding: 8px 8px calc(var(--safe-bottom) + 8px);
+      background: var(--tab-bg);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-top: 0.5px solid var(--border);
+      flex-shrink: 0;
+      z-index: 20;
+    }
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      font-size: 11px;
+      font-weight: 500;
+      min-width: 72px;
+      cursor: pointer;
+    }
+    .tab-btn.active { color: var(--accent); }
+    .tab-btn svg { width: 22px; height: 22px; }
+
+    /* Sheets & Call View */
+    .sheet {
+      position: fixed;
+      inset: 0;
+      max-width: 480px;
+      margin: 0 auto;
+      background: var(--bg);
+      z-index: 50;
+      display: none;
+      flex-direction: column;
+      transform: translateY(100%);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .sheet.open {
+      display: flex;
+      transform: translateY(0);
+    }
+    .sheet-body {
+      flex: 1;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .call-screen {
+      position: fixed;
+      inset: 0;
+      max-width: 480px;
+      margin: 0 auto;
+      background: linear-gradient(145deg, rgb(20, 31, 56) 0%, rgb(8, 13, 26) 100%);
+      color: #fff;
+      z-index: 80;
+      display: none;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: calc(var(--safe-top) + 48px) 24px calc(var(--safe-bottom) + 34px);
+    }
+    .call-screen.open { display: flex; }
+    .call-header {
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+    .call-name { font-size: 34px; font-weight: 600; letter-spacing: -0.5px; }
+    .call-sub { font-size: 17px; opacity: 0.72; }
+    .call-status { font-size: 18px; opacity: 0.88; font-variant-numeric: tabular-nums; }
+    .codec-badge {
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgba(52, 199, 89, 0.2);
+      color: #4ade80;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+    }
+    .call-controls {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 24px;
+    }
+    .ctrl-row {
+      display: flex;
+      justify-content: center;
+      gap: 28px;
+    }
+    .ctrl-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      border: none;
+      background: transparent;
+      color: #fff;
+      cursor: pointer;
+    }
+    .ctrl-circle {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.16);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .ctrl-circle.active {
+      background: #fff;
+      color: #000;
+    }
+    .ctrl-item span { font-size: 12px; opacity: 0.88; }
+    .btn-hangup {
+      width: 78px;
+      height: 78px;
+      border-radius: 50%;
+      border: none;
+      background: var(--red);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .btn-answer {
+      width: 78px;
+      height: 78px;
+      border-radius: 50%;
+      border: none;
+      background: var(--green);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .dtmf-pad {
+      display: grid;
+      grid-template-columns: repeat(3, 66px);
+      gap: 12px 22px;
+      justify-content: center;
+    }
+    .dtmf-key {
+      width: 66px;
+      height: 66px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(255, 255, 255, 0.16);
+      color: #fff;
+      font-size: 26px;
+      cursor: pointer;
+    }
+    .dtmf-key:active { background: rgba(255, 255, 255, 0.34); }
+
+    .log-card {
+      background: var(--surface);
+      border-radius: 12px;
+      padding: 10px 12px;
+      cursor: pointer;
+    }
+    .log-head {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+    }
+    .dir-badge {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 5px;
+      flex-shrink: 0;
+    }
+    .dir-TX { background: rgba(59,130,246,0.2); color: #3b82f6; }
+    .dir-RX { background: rgba(52,199,89,0.2); color: #34c759; }
+    .dir-SYS { background: rgba(255,149,0,0.2); color: #ff9500; }
+    .log-detail {
+      margin: 8px 0 0;
+      padding-top: 8px;
+      border-top: 0.5px solid var(--border);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      color: var(--muted);
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+    .hidden { display: none !important; }
+    .spin {
+      width: 16px;
+      height: 16px;
+      border: 2px solid var(--accent);
+      border-top-color: transparent;
+      border-radius: 50%;
+      animation: rot 0.7s linear infinite;
+    }
+    @keyframes rot { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- TAB 0: RECENTS -->
+    <section id="view-recents" class="view">
+      <div class="nav-title-large">
+        <span>Recents</span>
+        <button id="clearRecentsBtn" onclick="clearRecents()" style="border:none;background:none;color:var(--red);font-size:16px;font-weight:500;cursor:pointer;">Clear</button>
+      </div>
+      <div id="recentsList" class="recents-list"></div>
+    </section>
+
+    <!-- TAB 1: DIALER -->
+    <section id="view-dialer" class="view active">
+      <div class="nav-bar">
+        <span style="width:34px;"></span>
+        <span class="nav-title-inline">JioCall</span>
+        <button class="icon-btn" onclick="reconnectSim()" aria-label="Reconnect">
+          <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+        </button>
+      </div>
+
+      <div class="dialer-wrap">
+        <div style="display:flex;flex-direction:column;align-items:center;">
+          <button class="status-pill" onclick="openConnect()">
+            <span id="statusDot" class="status-dot"></span>
+            <span id="statusText">Ready • +911145001234</span>
+          </button>
+
+          <div id="installTip" class="install-tip hidden">
+            <span>Tap <strong>Share → Add to Home Screen</strong> in Safari to install this PWA preview.</span>
+            <button onclick="dismissInstallTip()">×</button>
+          </div>
+        </div>
+
+        <div id="matchesBox" class="matches"></div>
+        <div id="dialDisplay" class="dial-display"></div>
+
+        <div class="keypad">
+          <div class="keypad-row">
+            <button class="key" onclick="tapKey('1')"><span class="digit">1</span><span class="letters"></span></button>
+            <button class="key" onclick="tapKey('2')"><span class="digit">2</span><span class="letters">ABC</span></button>
+            <button class="key" onclick="tapKey('3')"><span class="digit">3</span><span class="letters">DEF</span></button>
+          </div>
+          <div class="keypad-row">
+            <button class="key" onclick="tapKey('4')"><span class="digit">4</span><span class="letters">GHI</span></button>
+            <button class="key" onclick="tapKey('5')"><span class="digit">5</span><span class="letters">JKL</span></button>
+            <button class="key" onclick="tapKey('6')"><span class="digit">6</span><span class="letters">MNO</span></button>
+          </div>
+          <div class="keypad-row">
+            <button class="key" onclick="tapKey('7')"><span class="digit">7</span><span class="letters">PQRS</span></button>
+            <button class="key" onclick="tapKey('8')"><span class="digit">8</span><span class="letters">TUV</span></button>
+            <button class="key" onclick="tapKey('9')"><span class="digit">9</span><span class="letters">WXYZ</span></button>
+          </div>
+          <div class="keypad-row">
+            <button class="key" onclick="tapKey('*')"><span class="digit" style="margin-top:6px;">*</span><span class="letters"></span></button>
+            <button class="key" id="keyZero" onclick="tapKey('0')"><span class="digit">0</span><span class="letters">+</span></button>
+            <button class="key" onclick="tapKey('#')"><span class="digit">#</span><span class="letters"></span></button>
+          </div>
+          <div class="keypad-row">
+            <div class="key key-ghost"></div>
+            <button class="key key-call" onclick="startOutgoing()" aria-label="Call">
+              <svg width="30" height="30" fill="currentColor" viewBox="0 0 24 24"><path d="M6.62 10.79a15.05 15.05 0 006.59 6.59l2.2-2.2a1 1 0 011.01-.24c1.12.37 2.33.57 3.58.57a1 1 0 011 1V20a1 1 0 01-1 1A17 17 0 013 4a1 1 0 011-1h3.5a1 1 0 011 1c0 1.25.2 2.46.57 3.58a1 1 0 01-.25 1.01l-2.2 2.2z"/></svg>
+            </button>
+            <button id="backBtn" class="key key-back hidden-soft" onclick="backspace()" aria-label="Delete">
+              <svg width="26" height="26" fill="currentColor" viewBox="0 0 24 24"><path d="M22 3H7c-.69 0-1.23.35-1.59.88L0 12l5.41 8.11c.36.53.9.89 1.59.89h15a2 2 0 002-2V5a2 2 0 00-2-2zm-3 12.59L17.59 17 14 13.41 10.41 17 9 15.59 12.59 12 9 8.41 10.41 7 14 10.59 17.59 7 19 8.41 15.41 12 19 15.59z"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: SETTINGS -->
+    <section id="view-settings" class="view">
+      <div class="nav-title-large"><span>Settings</span></div>
+      <div class="form-content">
+        <div>
+          <div class="section-label">Jio Account (Preview Demo)</div>
+          <div class="group">
+            <div class="row"><span>Status</span><span id="setStatus" class="row-val" style="color:var(--green);font-weight:600;">Connected</span></div>
+            <div class="row"><span>Landline</span><span class="row-val mono">+911145001234</span></div>
+            <div class="row"><span>Router Proxy</span><span id="setProxy" class="row-val mono">192.168.29.1:5068</span></div>
+            <div class="row"><span>Auth Mode</span><span id="setMode" class="row-val">Temporary (No OTP)</span></div>
+            <button class="row row-btn" style="color:var(--accent);" onclick="reconnectSim()">Reconnect SIP</button>
+            <button class="row row-btn" style="color:var(--accent);" onclick="openConnect()">Re-run Jio Setup Wizard</button>
+            <button class="row row-btn" style="color:var(--green);" onclick="simulateIncoming()">Simulate Incoming Call</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="section-label">Device Identity</div>
+          <div class="group">
+            <div class="row">
+              <span>Device</span>
+              <input id="deviceNameInput" class="text-input" style="text-align:right;max-width:190px;color:var(--muted);" value="iPhone 13" oninput="saveDeviceName()" />
+            </div>
+            <div class="row"><span>Virtual MAC</span><span id="setMac" class="row-val mono"></span></div>
+            <div class="row" style="flex-direction:column;align-items:flex-start;gap:4px;">
+              <span>SIP Instance (+sip.instance)</span>
+              <span id="setUuid" class="row-val mono" style="text-align:left;"></span>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="section-label">Appearance &amp; Audio</div>
+          <div class="group">
+            <div class="row">
+              <span>Theme</span>
+              <select id="themeSelect" onchange="applyTheme(this.value)" style="background:transparent;color:var(--muted);border:none;font-size:14px;outline:none;">
+                <option value="system">System</option>
+                <option value="dark">Dark</option>
+                <option value="light">Light</option>
+              </select>
+            </div>
+            <div class="row"><span>DTMF Keypad Sounds</span><input id="optSound" type="checkbox" class="switch" checked onchange="savePrefs()" /></div>
+            <div class="row"><span>Speaker by Default</span><input id="optSpeaker" type="checkbox" class="switch" onchange="savePrefs()" /></div>
+            <div class="row"><span>Echo Cancellation</span><input type="checkbox" class="switch" checked /></div>
+            <div class="row"><span>Use CallKit UI</span><input type="checkbox" class="switch" checked /></div>
+            <div class="row" style="flex-direction:column;align-items:flex-start;gap:4px;">
+              <span style="font-size:12px;color:var(--muted);">Audio Codec Priority</span>
+              <span class="mono">AMR-WB/16000/1 AMR/8000/1 PCMA/8000/1</span>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="section-label">Diagnostics</div>
+          <div class="group">
+            <button class="row row-btn" onclick="openDiagnostics()">
+              <span>SIP Wire Logs &amp; Codecs</span>
+              <span style="color:var(--muted);font-size:18px;">›</span>
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <div class="section-label">About This PWA</div>
+          <div class="group">
+            <div class="row" style="font-size:12px;color:var(--muted);line-height:1.45;">
+              This web app is an interactive UI preview of JioCall-iOS so you can add it to your Home Screen and test the interface. Real JioFiber / AirFiber SIP+TLS (:5068) &amp; AMR-WB calls require the sideloaded <strong>.ipa</strong> from GitHub Actions.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB BAR -->
+    <nav class="tab-bar">
+      <button class="tab-btn" id="tab0" onclick="switchTab(0)">
+        <svg fill="currentColor" viewBox="0 0 24 24"><path d="M12 2a10 10 0 100 20 10 10 0 000-20zm1 10.4l3.2 1.9-.8 1.3L11 13V7h2v5.4z"/></svg>
+        <span>Recents</span>
+      </button>
+      <button class="tab-btn active" id="tab1" onclick="switchTab(1)">
+        <svg fill="currentColor" viewBox="0 0 24 24"><circle cx="6" cy="6" r="2"/><circle cx="12" cy="6" r="2"/><circle cx="18" cy="6" r="2"/><circle cx="6" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="18" cy="12" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="12" cy="18" r="2"/><circle cx="18" cy="18" r="2"/></svg>
+        <span>Keypad</span>
+      </button>
+      <button class="tab-btn" id="tab2" onclick="switchTab(2)">
+        <svg fill="currentColor" viewBox="0 0 24 24"><path d="M19.14 12.94a7.43 7.43 0 00.05-.94 7.43 7.43 0 00-.05-.94l2.03-1.58a.5.5 0 00.12-.61l-1.92-3.32a.5.5 0 00-.59-.22l-2.39.96a7.14 7.14 0 00-1.62-.94l-.36-2.54a.48.48 0 00-.48-.41h-3.84a.48.48 0 00-.48.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.49.49 0 00-.59.22L2.74 8.87a.47.47 0 00.12.61l2.03 1.58a7.43 7.43 0 00-.05.94c0 .32.02.64.05.94l-2.03 1.58a.5.5 0 00-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.48-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32a.5.5 0 00-.12-.61l-2.01-1.58zM12 15.6A3.6 3.6 0 1112 8.4a3.6 3.6 0 010 7.2z"/></svg>
+        <span>Settings</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- SETUP WIZARD SHEET -->
+  <div id="connectSheet" class="sheet">
+    <div class="nav-bar bordered">
+      <button onclick="closeConnect()" style="border:none;background:none;color:var(--accent);font-size:16px;cursor:pointer;">Close</button>
+      <span class="nav-title-inline">Setup Jio Voice</span>
+      <span style="width:44px;"></span>
+    </div>
+    <div class="sheet-body">
+      <div class="group">
+        <div class="row" style="justify-content:flex-start;align-items:flex-start;">
+          <div style="width:38px;height:38px;border-radius:10px;background:rgba(59,130,246,0.16);color:var(--accent);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+            <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01M4.93 12.93a10 10 0 0114.14 0M1.394 9.393a15 15 0 0121.213 0"/></svg>
+          </div>
+          <div>
+            <div style="font-weight:600;">JioFiber / JioAirFiber</div>
+            <div id="wizStatus" style="font-size:12px;color:var(--muted);margin-top:3px;">Connect to your Jio Wi-Fi, then tap Auto-Discover Router.</div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-label">Router</div>
+        <div class="group">
+          <div class="row"><input id="wizRouter" class="text-input mono" style="font-size:15px;" value="192.168.29.1" /></div>
+          <button class="row row-btn" style="color:var(--accent);" onclick="simDiscover()">
+            <span>Auto-Discover Router</span>
+            <span id="wizSpin" class="spin hidden"></span>
+          </button>
+          <div id="wizFound" class="row hidden" style="flex-direction:column;align-items:stretch;gap:6px;font-size:13px;">
+            <div style="display:flex;justify-content:space-between;"><span>Voice Number</span><span class="mono">+911145001234</span></div>
+            <div style="display:flex;justify-content:space-between;"><span>Router Mode</span><span>JFV (AirFiber)</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-label">Connection Mode</div>
+        <div class="seg">
+          <button id="segTemp" class="active" onclick="setWizMode('temporary')">Temp (No OTP)</button>
+          <button id="segPerm" onclick="setWizMode('permanent')">Permanent (OTP)</button>
+        </div>
+        <p id="wizModeDesc" style="font-size:12px;color:var(--muted);margin:8px 8px 0;">Instant setup over Wi-Fi; renews automatically when expired.</p>
+      </div>
+
+      <div id="wizOtpGroup" class="hidden">
+        <div class="section-label">Verify OTP</div>
+        <div class="group">
+          <div class="row" style="font-size:12px;color:var(--muted);">Demo OTP sent to +91••••••4321 (enter any digits)</div>
+          <div class="row"><input id="wizOtp" class="text-input mono" style="font-size:18px;letter-spacing:4px;" inputmode="numeric" maxlength="6" placeholder="123456" /></div>
+        </div>
+      </div>
+
+      <button id="wizActionBtn" class="primary-btn" onclick="submitWizard()">Connect Now</button>
+    </div>
+  </div>
+
+  <!-- DIAGNOSTICS SHEET -->
+  <div id="diagSheet" class="sheet">
+    <div class="nav-bar bordered">
+      <button onclick="closeDiagnostics()" style="border:none;background:none;color:var(--accent);font-size:16px;cursor:pointer;">Back</button>
+      <span class="nav-title-inline">Diagnostics</span>
+      <button onclick="clearLogs()" style="border:none;background:none;color:var(--red);font-size:15px;cursor:pointer;">Clear</button>
+    </div>
+    <div class="sheet-body">
+      <div>
+        <div class="section-label">Loaded PJSIP Audio Codecs</div>
+        <div class="group">
+          <div class="row mono" style="font-size:12px;">AMR-WB/16000/1(250), AMR/8000/1(240), PCMA/8000/1(230), PCMU/8000/1(220)</div>
+        </div>
+      </div>
+      <div>
+        <div class="section-label">SIP / System Log</div>
+        <div id="logList" style="display:flex;flex-direction:column;gap:8px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CALL FULLSCREEN COVER -->
+  <div id="callScreen" class="call-screen">
+    <div class="call-header">
+      <div id="callName" class="call-name">199</div>
+      <div id="callSub" class="call-sub hidden"></div>
+      <div id="callStatus" class="call-status">Calling...</div>
+      <div id="callCodec" class="codec-badge hidden">AMR-WB/16000</div>
+    </div>
+
+    <!-- Incoming -->
+    <div id="callIncoming" class="ctrl-row hidden" style="gap:72px;margin-bottom:28px;">
+      <button class="ctrl-item" onclick="endCall('Declined')">
+        <div class="btn-hangup">
+          <svg width="32" height="32" fill="currentColor" viewBox="0 0 24 24"><path d="M12 9c-1.6 0-3.15.25-4.6.72v3.1c0 .39-.23.74-.56.9-.98.49-1.87 1.12-2.66 1.85-.18.18-.43.28-.7.28-.28 0-.53-.11-.71-.29L.29 13.08a.996.996 0 010-1.41C3.22 8.77 7.39 7 12 7s8.78 1.77 11.71 4.67c.39.39.39 1.02 0 1.41l-2.48 2.48c-.18.18-.43.29-.71.29-.27 0-.52-.11-.7-.28a11.27 11.27 0 00-2.67-1.85.996.996 0 01-.56-.9v-3.1C15.15 9.25 13.6 9 12 9z"/></svg>
+        </div>
+        <span>Decline</span>
+      </button>
+      <button class="ctrl-item" onclick="answerCall()">
+        <div class="btn-answer">
+          <svg width="32" height="32" fill="currentColor" viewBox="0 0 24 24"><path d="M6.62 10.79a15.05 15.05 0 006.59 6.59l2.2-2.2a1 1 0 011.01-.24c1.12.37 2.33.57 3.58.57a1 1 0 011 1V20a1 1 0 01-1 1A17 17 0 013 4a1 1 0 011-1h3.5a1 1 0 011 1c0 1.25.2 2.46.57 3.58a1 1 0 01-.25 1.01l-2.2 2.2z"/></svg>
+        </div>
+        <span>Answer</span>
+      </button>
+    </div>
+
+    <!-- Active -->
+    <div id="callActive" class="call-controls">
+      <div id="inCallGrid" style="display:flex;flex-direction:column;gap:22px;align-items:center;">
+        <div class="ctrl-row">
+          <button class="ctrl-item" onclick="toggleMute()">
+            <div id="muteIcon" class="ctrl-circle">
+              <svg width="26" height="26" fill="currentColor" viewBox="0 0 24 24"><path d="M12 14a3 3 0 003-3V5a3 3 0 00-6 0v6a3 3 0 003 3zm5-3a5 5 0 01-10 0H5a7 7 0 006 6.92V21h2v-3.08A7 7 0 0019 11h-2z"/></svg>
+            </div>
+            <span>Mute</span>
+          </button>
+          <button class="ctrl-item" onclick="showDtmf(true)">
+            <div class="ctrl-circle">
+              <svg width="26" height="26" fill="currentColor" viewBox="0 0 24 24"><circle cx="6" cy="6" r="2"/><circle cx="12" cy="6" r="2"/><circle cx="18" cy="6" r="2"/><circle cx="6" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="18" cy="12" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="12" cy="18" r="2"/><circle cx="18" cy="18" r="2"/></svg>
+            </div>
+            <span>Keypad</span>
+          </button>
+          <button class="ctrl-item" onclick="toggleSpeaker()">
+            <div id="speakerIcon" class="ctrl-circle">
+              <svg width="26" height="26" fill="currentColor" viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0014 7.97v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
+            </div>
+            <span>Speaker</span>
+          </button>
+        </div>
+        <button class="ctrl-item" onclick="toggleHold()">
+          <div id="holdIcon" class="ctrl-circle">
+            <svg width="26" height="26" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+          </div>
+          <span id="holdText">Hold</span>
+        </button>
+      </div>
+
+      <div id="dtmfWrap" class="hidden" style="display:flex;flex-direction:column;align-items:center;gap:14px;">
+        <div id="dtmfText" class="mono" style="font-size:20px;min-height:26px;">Keypad</div>
+        <div class="dtmf-pad">
+          <button class="dtmf-key" onclick="tapDtmf('1')">1</button>
+          <button class="dtmf-key" onclick="tapDtmf('2')">2</button>
+          <button class="dtmf-key" onclick="tapDtmf('3')">3</button>
+          <button class="dtmf-key" onclick="tapDtmf('4')">4</button>
+          <button class="dtmf-key" onclick="tapDtmf('5')">5</button>
+          <button class="dtmf-key" onclick="tapDtmf('6')">6</button>
+          <button class="dtmf-key" onclick="tapDtmf('7')">7</button>
+          <button class="dtmf-key" onclick="tapDtmf('8')">8</button>
+          <button class="dtmf-key" onclick="tapDtmf('9')">9</button>
+          <button class="dtmf-key" onclick="tapDtmf('*')">*</button>
+          <button class="dtmf-key" onclick="tapDtmf('0')">0</button>
+          <button class="dtmf-key" onclick="tapDtmf('#')">#</button>
+        </div>
+        <button onclick="showDtmf(false)" style="border:none;background:none;color:rgba(255,255,255,0.8);font-size:15px;cursor:pointer;">Hide Keypad</button>
+      </div>
+
+      <button class="btn-hangup" onclick="endCall('Call ended')" aria-label="Hang up">
+        <svg width="32" height="32" fill="currentColor" viewBox="0 0 24 24"><path d="M12 9c-1.6 0-3.15.25-4.6.72v3.1c0 .39-.23.74-.56.9-.98.49-1.87 1.12-2.66 1.85-.18.18-.43.28-.7.28-.28 0-.53-.11-.71-.29L.29 13.08a.996.996 0 010-1.41C3.22 8.77 7.39 7 12 7s8.78 1.77 11.71 4.67c.39.39.39 1.02 0 1.41l-2.48 2.48c-.18.18-.43.29-.71.29-.27 0-.52-.11-.7-.28a11.27 11.27 0 00-2.67-1.85.996.996 0 01-.56-.9v-3.1C15.15 9.25 13.6 9 12 9z"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <script>
+    const CONTACTS = [
+      { name: "Jio Care", raw: "199", digits: "199" },
+      { name: "Home Mobile", raw: "+91 98765 43210", digits: "919876543210" },
+      { name: "Papa", raw: "+91 98111 22334", digits: "919811122334" },
+      { name: "Mummy", raw: "+91 98222 33445", digits: "919822233445" }
+    ];
+
+    const DEFAULT_RECENTS = [
+      { id: 1, number: "199", name: "Jio Care", outgoing: true, missed: false, time: "9:30 AM", dur: "1m 12s" },
+      { id: 2, number: "+91 98111 22334", name: "Papa", outgoing: false, missed: true, time: "Yesterday", dur: "Missed" },
+      { id: 3, number: "+91 98765 43210", name: "Home Mobile", outgoing: false, missed: false, time: "Yesterday", dur: "4m 05s" }
+    ];
+
+    const STORAGE_KEY = "jiocall_pwa_state_v1";
+    let state = loadState();
+    let dial = "";
+    let wizMode = state.authMode || "temporary";
+    let callTimer = null;
+    let callSec = 0;
+    let activeCall = { open: false, incoming: false, muted: false, speaker: false, hold: false, number: "", name: "", dtmf: "" };
+    let audioCtx = null;
+
+    let sipLogs = [
+      { dir: "SYS", summary: "PJSIP 2.18 demo mode (TLS=0, AMR-WB/16000, AMR/8000)", detail: "UI preview running as Safari PWA.\nReal SIP+TLS :5068 runs in the sideloaded iOS IPA." },
+      { dir: "TX", summary: "REGISTER sip:delhi.wln.ims.jio.com;transport=tls", detail: "User-Agent: JUICEJFV-1.3.32\nP-Access-Network-Info: IEEE-802.11\nExpires: 300" },
+      { dir: "RX", summary: "SIP/2.0 200 OK", detail: "CSeq: 2 REGISTER\nExpires: 300" }
+    ];
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (_) {}
+      return {
+        deviceName: "iPhone 13",
+        router: "192.168.29.1",
+        authMode: "temporary",
+        theme: "system",
+        sound: true,
+        speaker: false,
+        recents: DEFAULT_RECENTS
+      };
+    }
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
+    }
+
+    // Exact JioRouter.swift identity hash
+    function jioIdentity(name) {
+      const bytes = new TextEncoder().encode(name || "iPhone");
+      let hash = 0;
+      for (const b of bytes) hash = (Math.imul(hash, 33) + b) >>> 0;
+      const h = v => v.toString(16).padStart(2, "0");
+      const b0 = hash & 255, b1 = (hash >>> 8) & 255, b2 = (hash >>> 16) & 255, b3 = (hash >>> 24) & 255;
+      return {
+        mac: `00:00:${h(b0)}:${h(b1)}:${h(b2)}:${h(b3)}`,
+        uuid: `00000000-0000-1000-8000-0000${(h(b0)+h(b1)+h(b2)+h(b3)).toUpperCase()}`
+      };
+    }
+
+    function saveDeviceName() {
+      state.deviceName = document.getElementById("deviceNameInput").value.trim() || "iPhone";
+      saveState();
+      updateIdentityUI();
+    }
+
+    function updateIdentityUI() {
+      const id = jioIdentity(state.deviceName);
+      document.getElementById("setMac").textContent = id.mac;
+      document.getElementById("setUuid").textContent = id.uuid;
+    }
+
+    function applyTheme(mode) {
+      state.theme = mode;
+      saveState();
+      const root = document.documentElement;
+      const meta = document.getElementById("metaThemeColor");
+      if (mode === "system") {
+        root.removeAttribute("data-theme");
+        meta.content = window.matchMedia("(prefers-color-scheme: dark)").matches ? "#000000" : "#f2f2f7";
+      } else {
+        root.setAttribute("data-theme", mode);
+        meta.content = mode === "dark" ? "#000000" : "#f2f2f7";
+      }
+    }
+
+    function savePrefs() {
+      state.sound = document.getElementById("optSound").checked;
+      state.speaker = document.getElementById("optSpeaker").checked;
+      saveState();
+    }
+
+    // DTMF Audio
+    const FREQ = {
+      "1": [697,1209], "2": [697,1336], "3": [697,1477],
+      "4": [770,1209], "5": [770,1336], "6": [770,1477],
+      "7": [852,1209], "8": [852,1336], "9": [852,1477],
+      "*": [941,1209], "0": [941,1336], "#": [941,1477]
+    };
+    function playTone(k) {
+      if (!state.sound || !FREQ[k]) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const now = audioCtx.currentTime;
+        const g = audioCtx.createGain();
+        g.gain.setValueAtTime(0.06, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+        g.connect(audioCtx.destination);
+        FREQ[k].forEach(f => {
+          const o = audioCtx.createOscillator();
+          o.frequency.value = f;
+          o.connect(g);
+          o.start(now);
+          o.stop(now + 0.14);
+        });
+      } catch (_) {}
+    }
+
+    // Tabs
+    function switchTab(i) {
+      ["recents", "dialer", "settings"].forEach((name, idx) => {
+        document.getElementById(`view-${name}`).classList.toggle("active", idx === i);
+        document.getElementById(`tab${idx}`).classList.toggle("active", idx === i);
+      });
+      if (i === 0) renderRecents();
+    }
+
+    // Keypad
+    function tapKey(k) {
+      if (dial.length >= 20) return;
+      dial += k;
+      playTone(k);
+      renderDial();
+    }
+    function backspace() {
+      dial = dial.slice(0, -1);
+      renderDial();
+    }
+    function renderDial() {
+      document.getElementById("dialDisplay").textContent = dial;
+      document.getElementById("backBtn").classList.toggle("hidden-soft", !dial);
+      const box = document.getElementById("matchesBox");
+      const q = dial.replace(/\D/g, "");
+      if (q.length < 2) { box.innerHTML = ""; return; }
+      const hits = CONTACTS.filter(c => c.digits.includes(q)).slice(0, 2);
+      box.innerHTML = hits.map(c =>
+        `<button class="match-chip" onclick="dial='${c.raw}';renderDial()"><strong>${c.name}</strong><span>${c.raw}</span></button>`
+      ).join("");
+    }
+
+    // Long press 0 for + and Backspace for clear
+    let zeroTimer = null, backTimer = null;
+    const keyZero = document.getElementById("keyZero");
+    keyZero.addEventListener("touchstart", () => {
+      zeroTimer = setTimeout(() => { if (dial.endsWith("0")) dial = dial.slice(0, -1); dial += "+"; renderDial(); }, 450);
+    }, { passive: true });
+    ["touchend", "touchcancel"].forEach(ev => keyZero.addEventListener(ev, () => clearTimeout(zeroTimer)));
+    const backBtn = document.getElementById("backBtn");
+    backBtn.addEventListener("touchstart", () => {
+      backTimer = setTimeout(() => { dial = ""; renderDial(); }, 500);
+    }, { passive: true });
+    ["touchend", "touchcancel"].forEach(ev => backBtn.addEventListener(ev, () => clearTimeout(backTimer)));
+
+    // Recents
+    function renderRecents() {
+      const list = document.getElementById("recentsList");
+      document.getElementById("clearRecentsBtn").classList.toggle("hidden", !state.recents.length);
+      if (!state.recents.length) {
+        list.innerHTML = `<div class="empty-state"><strong style="color:var(--text);">No Recent Calls</strong><span style="font-size:13px;">Demo calls you place or receive will appear here.</span></div>`;
+        return;
+      }
+      list.innerHTML = state.recents.map((r, idx) =>
+        `<div class="recent-row" onclick="dial='${r.number}';startOutgoing()">
+          <span class="recent-icon ${r.missed ? 'missed' : ''}">${r.missed ? '↙' : (r.outgoing ? '↗' : '↙')}</span>
+          <div class="recent-meta">
+            <div class="recent-name ${r.missed ? 'missed' : ''}">${r.name || r.number}</div>
+            <div class="recent-sub">${r.name ? r.number + ' • ' : ''}${r.dur}</div>
+          </div>
+          <span class="recent-time">${r.time}</span>
+          <button class="del-btn" onclick="event.stopPropagation();removeRecent(${idx})">×</button>
+        </div>`
+      ).join("");
+    }
+    function removeRecent(idx) {
+      state.recents.splice(idx, 1);
+      saveState();
+      renderRecents();
+    }
+    function clearRecents() {
+      state.recents = [];
+      saveState();
+      renderRecents();
+    }
+
+    // Registration Simulation
+    function reconnectSim() {
+      const dot = document.getElementById("statusDot");
+      const txt = document.getElementById("statusText");
+      const st = document.getElementById("setStatus");
+      dot.className = "status-dot registering";
+      txt.textContent = "Connecting...";
+      st.textContent = "Connecting...";
+      st.style.color = "var(--orange)";
+      sipLogs.unshift({ dir: "TX", summary: "REGISTER sip:delhi.wln.ims.jio.com;transport=tls", detail: `Router: ${state.router}:5068\n+sip.instance="<${jioIdentity(state.deviceName).uuid}>"` });
+      setTimeout(() => {
+        dot.className = "status-dot";
+        txt.textContent = "Ready • +911145001234";
+        st.textContent = "Connected";
+        st.style.color = "var(--green)";
+        sipLogs.unshift({ dir: "RX", summary: "SIP/2.0 200 OK", detail: "Expires: 300" });
+      }, 850);
+    }
+
+    // Calling
+    function startOutgoing() {
+      const target = dial || (state.recents[0]?.number || "199");
+      dial = target;
+      renderDial();
+      const hit = CONTACTS.find(c => c.digits.endsWith(target.replace(/\D/g, "").slice(-10)));
+      activeCall = { open: true, incoming: false, muted: false, speaker: !!state.speaker, hold: false, number: target, name: hit?.name || "", dtmf: "" };
+      openCallUI();
+      document.getElementById("callStatus").textContent = "Calling...";
+      document.getElementById("callCodec").classList.add("hidden");
+      sipLogs.unshift({ dir: "TX", summary: `INVITE sip:${target.replace(/\s/g,"")}@${state.router}:5068;transport=tls`, detail: "P-Access-Network-Info: IEEE-802.11\nCodec offer: AMR-WB/16000, AMR/8000" });
+      setTimeout(() => {
+        if (!activeCall.open) return;
+        document.getElementById("callStatus").textContent = "Ringing...";
+        sipLogs.unshift({ dir: "RX", summary: "SIP/2.0 180 Ringing", detail: "Ringback active." });
+      }, 850);
+      setTimeout(() => {
+        if (!activeCall.open) return;
+        connectCallUI();
+      }, 2100);
+    }
+
+    function simulateIncoming() {
+      activeCall = { open: true, incoming: true, muted: false, speaker: false, hold: false, number: "+91 98111 22334", name: "Papa", dtmf: "" };
+      openCallUI();
+      document.getElementById("callStatus").textContent = "Incoming call...";
+      document.getElementById("callCodec").classList.add("hidden");
+      sipLogs.unshift({ dir: "RX", summary: "INVITE sip:+911145001234@192.168.29.42", detail: "From: \"Papa\" <sip:+919811122334@ims.jio.com>" });
+    }
+
+    function answerCall() {
+      activeCall.incoming = false;
+      document.getElementById("callIncoming").classList.add("hidden");
+      document.getElementById("callActive").classList.remove("hidden");
+      connectCallUI();
+    }
+
+    function openCallUI() {
+      document.getElementById("callName").textContent = activeCall.name || activeCall.number;
+      const sub = document.getElementById("callSub");
+      sub.textContent = activeCall.number;
+      sub.classList.toggle("hidden", !activeCall.name);
+      document.getElementById("callIncoming").classList.toggle("hidden", !activeCall.incoming);
+      document.getElementById("callActive").classList.toggle("hidden", activeCall.incoming);
+      showDtmf(false);
+      syncCtrlButtons();
+      document.getElementById("callScreen").classList.add("open");
+    }
+
+    function connectCallUI() {
+      document.getElementById("callCodec").classList.remove("hidden");
+      sipLogs.unshift({ dir: "RX", summary: "SIP/2.0 200 OK (AMR-WB/16000)", detail: "Negotiated octet-align=1 wideband audio." });
+      callSec = 0;
+      clearInterval(callTimer);
+      updateTimer();
+      callTimer = setInterval(() => {
+        callSec++;
+        if (!activeCall.hold) updateTimer();
+      }, 1000);
+    }
+
+    function updateTimer() {
+      document.getElementById("callStatus").textContent =
+        `${String(Math.floor(callSec / 60)).padStart(2, "0")}:${String(callSec % 60).padStart(2, "0")}`;
+    }
+
+    function endCall(reason) {
+      if (!activeCall.open) return;
+      clearInterval(callTimer);
+      document.getElementById("callStatus").textContent = reason;
+      const missed = activeCall.incoming;
+      const mins = Math.floor(callSec / 60), secs = callSec % 60;
+      const dur = missed ? "Missed" : (mins > 0 ? `${mins}m ${secs}s` : `${secs}s`);
+      state.recents.unshift({
+        id: Date.now(),
+        number: activeCall.number,
+        name: activeCall.name,
+        outgoing: !missed && activeCall.name !== "Papa",
+        missed,
+        time: "Just now",
+        dur
+      });
+      state.recents = state.recents.slice(0, 50);
+      saveState();
+      activeCall.open = false;
+      sipLogs.unshift({ dir: "TX", summary: `BYE (${reason})`, detail: `Duration: ${dur}` });
+      setTimeout(() => {
+        document.getElementById("callScreen").classList.remove("open");
+        renderRecents();
+      }, 600);
+    }
+
+    function syncCtrlButtons() {
+      document.getElementById("muteIcon").classList.toggle("active", activeCall.muted);
+      document.getElementById("speakerIcon").classList.toggle("active", activeCall.speaker);
+      document.getElementById("holdIcon").classList.toggle("active", activeCall.hold);
+      document.getElementById("holdText").textContent = activeCall.hold ? "Resume" : "Hold";
+    }
+    function toggleMute() { activeCall.muted = !activeCall.muted; syncCtrlButtons(); }
+    function toggleSpeaker() { activeCall.speaker = !activeCall.speaker; syncCtrlButtons(); }
+    function toggleHold() {
+      activeCall.hold = !activeCall.hold;
+      if (activeCall.hold) document.getElementById("callStatus").textContent = "On hold";
+      else updateTimer();
+      syncCtrlButtons();
+    }
+    function showDtmf(show) {
+      document.getElementById("inCallGrid").classList.toggle("hidden", show);
+      document.getElementById("dtmfWrap").classList.toggle("hidden", !show);
+      if (show) document.getElementById("dtmfText").textContent = activeCall.dtmf || "Keypad";
+    }
+    function tapDtmf(k) {
+      activeCall.dtmf += k;
+      playTone(k);
+      document.getElementById("dtmfText").textContent = activeCall.dtmf;
+    }
+
+    // Setup Wizard
+    function openConnect() {
+      document.getElementById("wizRouter").value = state.router;
+      setWizMode(state.authMode);
+      document.getElementById("connectSheet").classList.add("open");
+    }
+    function closeConnect() { document.getElementById("connectSheet").classList.remove("open"); }
+    function simDiscover() {
+      document.getElementById("wizSpin").classList.remove("hidden");
+      document.getElementById("wizStatus").textContent = "Probing 192.168.29.1:8080/request_account...";
+      setTimeout(() => {
+        document.getElementById("wizSpin").classList.add("hidden");
+        document.getElementById("wizFound").classList.remove("hidden");
+        document.getElementById("wizStatus").textContent = "Found voice line +911145001234 at 192.168.29.1.";
+      }, 750);
+    }
+    function setWizMode(m) {
+      wizMode = m;
+      document.getElementById("segTemp").classList.toggle("active", m === "temporary");
+      document.getElementById("segPerm").classList.toggle("active", m === "permanent");
+      document.getElementById("wizModeDesc").textContent = m === "temporary"
+        ? "Instant setup over Wi-Fi; renews automatically when expired."
+        : "Registers this iPhone once via SMS OTP to your registered mobile.";
+      document.getElementById("wizOtpGroup").classList.add("hidden");
+      document.getElementById("wizActionBtn").textContent = m === "temporary" ? "Connect Now" : "Send OTP & Register";
+    }
+    function submitWizard() {
+      const otpGrp = document.getElementById("wizOtpGroup");
+      if (wizMode === "permanent" && otpGrp.classList.contains("hidden")) {
+        otpGrp.classList.remove("hidden");
+        document.getElementById("wizStatus").textContent = "Enter the demo OTP digits to complete setup.";
+        document.getElementById("wizActionBtn").textContent = "Verify & Connect";
+        return;
+      }
+      state.router = document.getElementById("wizRouter").value.trim() || "192.168.29.1";
+      state.authMode = wizMode;
+      saveState();
+      document.getElementById("setProxy").textContent = `${state.router}:5068`;
+      document.getElementById("setMode").textContent = wizMode === "temporary" ? "Temporary (No OTP)" : "Permanent (OTP)";
+      closeConnect();
+      reconnectSim();
+    }
+
+    // Diagnostics
+    function openDiagnostics() {
+      renderLogs();
+      document.getElementById("diagSheet").classList.add("open");
+    }
+    function closeDiagnostics() { document.getElementById("diagSheet").classList.remove("open"); }
+    function clearLogs() { sipLogs = []; renderLogs(); }
+    function renderLogs() {
+      const el = document.getElementById("logList");
+      if (!sipLogs.length) {
+        el.innerHTML = `<div class="group"><div class="row" style="color:var(--muted);font-size:13px;">No logs yet.</div></div>`;
+        return;
+      }
+      el.innerHTML = sipLogs.map((l, i) =>
+        `<div class="log-card" onclick="document.getElementById('ld${i}').classList.toggle('hidden')">
+          <div class="log-head">
+            <span class="dir-badge dir-${l.dir}">${l.dir}</span>
+            <span class="mono" style="word-break:break-all;">${l.summary}</span>
+          </div>
+          <pre id="ld${i}" class="log-detail hidden">${l.detail}</pre>
+        </div>`
+      ).join("");
+    }
+
+    // Install tip (only when not standalone and not dismissed)
+    function dismissInstallTip() {
+      document.getElementById("installTip").classList.add("hidden");
+      try { localStorage.setItem("jiocall_tip_hidden", "1"); } catch (_) {}
+    }
+
+    // Init
+    (function init() {
+      document.getElementById("deviceNameInput").value = state.deviceName;
+      document.getElementById("setProxy").textContent = `${state.router}:5068`;
+      document.getElementById("setMode").textContent = state.authMode === "temporary" ? "Temporary (No OTP)" : "Permanent (OTP)";
+      document.getElementById("themeSelect").value = state.theme || "system";
+      document.getElementById("optSound").checked = state.sound !== false;
+      document.getElementById("optSpeaker").checked = !!state.speaker;
+      applyTheme(state.theme || "system");
+      updateIdentityUI();
+      renderRecents();
+
+      const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+      const tipHidden = localStorage.getItem("jiocall_tip_hidden") === "1";
+      if (!isStandalone && !tipHidden) {
+        document.getElementById("installTip").classList.remove("hidden");
+      }
+
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      }
+    })();
+  </script>
+</body>
+</html>
